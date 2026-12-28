@@ -180,35 +180,27 @@ def resize(shape, start_size, end_size, start_radius, end_radius, duration, dela
 
 
 def animate(target, name, start, end, duration, delay=0, curve=GENTLE):
-    """Change one property smoothly from start to end.
+    """Change one property smoothly from start to end, or from its current value if start is None."""
+    steps = {1: end} if start is None else {0: start, 1: end}
+    play(target, name, make_animation(target, steps, curve), duration, delay)
 
-    If start is None, it carries on from the current value. If end is text, it is a
-    formula for Windows to work out.
+
+def make_animation(target, steps, curve):
+    """Make an animation that goes through the steps, given as {progress from 0 to 1: value}.
+
+    A value that is text is a formula for Windows to work out.
     """
     compositor = target.Compositor
-    ease = compositor.CreateCubicBezierEasingFunction(*curve)
-    if isinstance(end, Vector2):
-        animation = compositor.CreateVector2KeyFrameAnimation()
-    else:
-        animation = compositor.CreateScalarKeyFrameAnimation()
-    if start is not None:
-        animation.InsertKeyFrame(0, start)
-    if isinstance(end, str):
-        animation.InsertExpressionKeyFrameWithEasingFunction(1, end, ease)
-    else:
-        animation.InsertKeyFrameWithEasingFunction(1, end, ease)
-    play(target, name, animation, duration, delay)
-
-
-def make_steps(compositor, values, curve=GENTLE):
-    """Make an animation that goes through values, given as {progress from 0 to 1: value}."""
-    if isinstance(next(iter(values.values())), Vector2):
+    if isinstance(steps[1], Vector2):
         animation = compositor.CreateVector2KeyFrameAnimation()
     else:
         animation = compositor.CreateScalarKeyFrameAnimation()
     ease = compositor.CreateCubicBezierEasingFunction(*curve)
-    for progress, value in values.items():
-        animation.InsertKeyFrameWithEasingFunction(progress, value, ease)
+    for progress, value in steps.items():
+        if isinstance(value, str):
+            animation.InsertExpressionKeyFrameWithEasingFunction(progress, value, ease)
+        else:
+            animation.InsertKeyFrameWithEasingFunction(progress, value, ease)
     return animation
 
 
@@ -232,7 +224,7 @@ def play(target, name, animation, duration, delay):
 
 def repeat(target, name, values, duration):
     """Loop a property through values, given as {progress from 0 to 1: value}."""
-    animation = make_steps(target.Compositor, values, STEADY)
+    animation = make_animation(target, values, STEADY)
     animation.Duration = seconds(duration)
     animation.IterationBehavior = AnimationIterationBehavior.Forever
     target.StartAnimation(name, animation)

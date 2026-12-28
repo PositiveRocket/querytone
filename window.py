@@ -4,6 +4,12 @@ import os
 import sys
 from ctypes import sizeof
 
+# Load win32more's lists of Windows features only once they're used. There are hundreds, which
+# would add about half a second to starting the app.
+FEATURES = "win32more.Microsoft.", "win32more.Windows."
+sys.set_lazy_imports("all")
+sys.set_lazy_imports_filter(lambda importer, *_: importer.startswith(FEATURES))
+
 from win32more import appsdk
 
 IS_BUILT = hasattr(sys, "_MEIPASS")

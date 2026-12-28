@@ -9,19 +9,17 @@ Where to make changes:
     pages.py         what each tab looks like
     app.py           what happens when controls are used
     recognition.py   recording audio and asking Shazam about it
-    links.py         where the "Open in" menu goes for each music service
+    music.py         the "Open in" links, and playing a clip of the song
     history.py       remembering the songs that were found, and listing them
-    storage.py       reading and writing the saved history and settings
-    log.py           writing errors to a file
-    player.py        playing a clip of the song
+    files.py         reading and writing the saved files, and the error log
     animations.py    the loading circle turning into the album cover
     globs.py         the liquid that oozes into the loading circle
     window.py        title bar, tabs, background and theme (rarely needs editing)
 """
 
-import log
+import files
 
-log.start()  # comes first, so that it also catches errors while loading
+files.start_log()  # comes first, so that it also catches errors while loading
 
 from app import App
 

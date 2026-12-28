@@ -41,7 +41,7 @@ def detail_row(label, name):
 
 
 def open_in_button(menu_placement, menu_events=""):
-    """The "Open in" button and its menu. The names in the menu match the ones in links.py."""
+    """The "Open in" button and its menu. The names in the menu match the ones in music.py."""
     return f"""
         <Button x:Name="open_in_button" CornerRadius="8" HorizontalAlignment="Left"
                 AutomationProperties.Name="Open in">
@@ -104,7 +104,7 @@ IDENTIFY_PAGE = f"""
                     BorderThickness="0" Opacity="0" Visibility="Collapsed"
                     Click="on_play_click"
                     PointerEntered="on_cover_hover" PointerExited="on_cover_hover_end"
-                    GotFocus="on_play_focus_changed" LostFocus="on_play_focus_changed">
+                    GotFocus="update_play_button" LostFocus="update_play_button">
                 <Button.OpacityTransition>
                     <ScalarTransition/>  <!-- fades instead of switching -->
                 </Button.OpacityTransition>
@@ -166,7 +166,7 @@ HISTORY_SONG = """
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       Background="Transparent" PointerEntered="on_hover" PointerExited="on_hover_end"
       IsTabStop="True" UseSystemFocusVisuals="True" CornerRadius="8"
-      GotFocus="on_focus_changed" LostFocus="on_focus_changed">
+      GotFocus="update_buttons" LostFocus="update_buttons">
 
     <!-- The highlight and the buttons only show while the mouse is over the song -->
     <Border x:Name="highlight" CornerRadius="8" Opacity="0"
@@ -276,7 +276,7 @@ MICROPHONE = """
 """
 
 CLEAR_HISTORY = """
-<Button x:Name="clear_button" Content="Clear history">
+<Button Content="Clear history">
     <Button.Flyout>
         <Flyout x:Name="clear_question" Placement="BottomEdgeAlignedRight">
             <StackPanel Spacing="12">

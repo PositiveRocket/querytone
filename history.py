@@ -11,13 +11,12 @@ import window  # noqa: F401  (must come before the WinUI imports below)
 from win32more.Microsoft.UI.Dispatching import DispatcherQueuePriority
 from win32more.Microsoft.UI.Xaml import FocusState, Visibility
 from win32more.Microsoft.UI.Xaml.Automation import AutomationProperties
-from win32more.Microsoft.UI.Xaml.Controls import MenuFlyoutItem
 from win32more.Microsoft.UI.Xaml.Media.Imaging import BitmapImage
 from win32more.Windows.Foundation import Uri
 from win32more.winui3 import XamlLoader
 
-import storage
-from links import open_in
+import files
+from music import open_in
 from pages import HISTORY_BUTTONS, HISTORY_DATE, HISTORY_SONG
 from settings import HISTORY_FILE
 
@@ -27,11 +26,11 @@ from settings import HISTORY_FILE
 
 
 def load_songs():
-    return storage.load(HISTORY_FILE, [])
+    return files.load(HISTORY_FILE, [])
 
 
 def save_songs(songs):
-    storage.save(HISTORY_FILE, songs)
+    files.save(HISTORY_FILE, songs)
 
 
 def add_song(details, cover, apple_music=None):
@@ -169,10 +168,7 @@ class HistoryRow:
         self.menu_open = False
         self.update_buttons()
 
-    def on_focus_changed(self, sender, args):
-        self.update_buttons()
-
-    def update_buttons(self):
+    def update_buttons(self, *_):
         """Show the buttons under the mouse, or if the menu is open or the Tab key got here."""
         visible = self.mouse_over or self.menu_open or self.has_focus()
         self.highlight.Opacity = 1 if visible else 0
@@ -189,9 +185,8 @@ class HistoryRow:
         return any(control.FocusState == FocusState.Keyboard for control in controls)
 
     def on_open_in_click(self, sender, args):
-        service = str(sender.as_(MenuFlyoutItem).Text)
         # Songs saved by older versions have no Apple Music link, so that becomes a search.
-        open_in(service, self.song["title"], self.song["artist"], self.song.get("apple_music"))
+        open_in(sender, self.song["title"], self.song["artist"], self.song.get("apple_music"))
 
     def on_delete_click(self, sender, args):
         self.on_delete(self)

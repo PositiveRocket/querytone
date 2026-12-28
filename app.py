@@ -14,15 +14,14 @@ from window import AppWindow  # must come before the WinUI imports below
 from win32more.Microsoft.UI.Dispatching import DispatcherQueuePriority
 from win32more.Microsoft.UI.Xaml import ElementTheme, FocusState, Visibility
 from win32more.Microsoft.UI.Xaml.Automation import AutomationProperties
-from win32more.Microsoft.UI.Xaml.Controls import ComboBoxItem, MenuFlyoutItem
+from win32more.Microsoft.UI.Xaml.Controls import ComboBoxItem
 from win32more.Microsoft.UI.Xaml.Media.Imaging import BitmapImage
 from win32more.Windows.Foundation import Uri
 
 from animations import COVER_FINISHED, SHOW_TEXT_AFTER, LoadingCircle, fade_in
+import files
 import history
-import storage
-from links import find_apple_music, find_clip, open_in
-from player import ClipPlayer
+from music import ClipPlayer, find_apple_music, find_clip, open_in
 from recognition import Recorder, find_song, get_details, is_offline, list_device_names, load_shazam
 from settings import COVER_TIMEOUT, MAX_TRIES, SECONDS_PER_TRY, SETTINGS_FILE
 
@@ -162,17 +161,15 @@ class App(AppWindow):
         except TimeoutError:
             return False
 
-    def on_cover_loaded(self, sender, args):
+    def on_cover_loaded(self, sender, args, worked=True):
         if not self.cover_result.done():
-            self.cover_result.set_result(True)
+            self.cover_result.set_result(worked)
 
     def on_cover_failed(self, sender, args):
-        if not self.cover_result.done():
-            self.cover_result.set_result(False)
+        self.on_cover_loaded(sender, args, worked=False)
 
     def on_open_in_click(self, sender, args):
-        service = str(sender.as_(MenuFlyoutItem).Text)
-        open_in(service, *self.found_song)
+        open_in(sender, *self.found_song)
 
     def hide_cover_area(self):
         self.loading_circle.stop()
@@ -201,10 +198,7 @@ class App(AppWindow):
         self.mouse_over_cover = False
         self.update_play_button()
 
-    def on_play_focus_changed(self, sender, args):
-        self.update_play_button()
-
-    def update_play_button(self):
+    def update_play_button(self, *_):
         playing = self.clip_player.is_playing
         self.play_icon.Glyph = STOP_ICON if playing else PLAY_ICON
         name = "Stop the clip" if playing else "Play a clip"
@@ -320,7 +314,7 @@ class App(AppWindow):
         self.save_timer.Tick += lambda *_: self.save_settings()
 
         try:
-            saved = storage.load(SETTINGS_FILE, {})
+            saved = files.load(SETTINGS_FILE, {})
         except OSError:
             return  # can't be read, so keep the defaults
         if isinstance(saved.get("opacity"), (int, float)):
@@ -338,7 +332,7 @@ class App(AppWindow):
             **self.devices,
         }
         try:
-            storage.save(SETTINGS_FILE, saved)
+            files.save(SETTINGS_FILE, saved)
         except OSError:
             pass  # not worth interrupting anyone for
 

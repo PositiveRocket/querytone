@@ -35,7 +35,7 @@ WIN32MORE = TOOLS / "Lib" / "site-packages" / "win32more"
 FILES = {
     PROJECT / "querytone.svg": ".",
     PROJECT / "querytone.ico": ".",
-    WIN32MORE / "dll" / "x64": "win32more/dll/x64",
+    WIN32MORE / "dll/x64/Microsoft.Graphics.Canvas.dll": "win32more/dll/x64",
     WIN32MORE / "winui3" / "app.xaml": "win32more/winui3",
 }
 
@@ -47,12 +47,15 @@ RUNTIME_URL = (
 )
 RUNTIME_PACKAGE = "tools/MSIX/win10-x64/Microsoft.WindowsAppRuntime.2.msix"
 RUNTIME_FILES = [
-    "CoreMessagingXP.dll", "dcompi.dll", "dwmcorei.dll", "DwmSceneI.dll", "DWriteCore.dll",
-    "marshal.dll", "MRM.dll", "WinUIEdit.dll", "wuceffectsi.dll", "Microsoft.UI.*",
+    "CoreMessagingXP.dll", "dcompi.dll", "dwmcorei.dll", "DWriteCore.dll", "marshal.dll",
+    "MRM.dll", "resources.pri", "WinUIEdit.dll", "wuceffectsi.dll", "en-us/Microsoft.UI.Xaml.dll.mui",
     "Microsoft.DirectManipulation.dll", "Microsoft.Graphics.Display.dll",
     "Microsoft.InputStateManager.dll", "Microsoft.Internal.FrameworkUdk.dll",
-    "Microsoft.Windows.ApplicationModel.Resources.dll", "Microsoft.WindowsAppRuntime.*",
-    "Microsoft.UI.Xaml/Assets/*.png", "resources.pri", "en-us/*.mui",
+    "Microsoft.UI.dll", "Microsoft.UI.Composition.OSSupport.dll", "Microsoft.UI.Input.dll",
+    "Microsoft.UI.Windowing.dll", "Microsoft.UI.Windowing.Core.dll", "Microsoft.UI.Xaml.dll",
+    "Microsoft.UI.Xaml.Controls.dll", "Microsoft.UI.Xaml.Internal.dll",
+    "Microsoft.UI.Xaml.Resources.*.dll", "Microsoft.UI.Xaml/Assets/*.png",
+    "Microsoft.Windows.ApplicationModel.Resources.dll", "Microsoft.WindowsAppRuntime.dll",
 ]  # fmt: skip
 
 # Tells Windows which file each part of the runtime is in. window.py sets the folder.
@@ -91,7 +94,7 @@ def get_runtime():
     with zipfile.ZipFile(download) as outer:
         package = zipfile.ZipFile(io.BytesIO(outer.read(RUNTIME_PACKAGE)))
     for name in package.namelist():
-        if not name.endswith(".winmd") and any(fnmatch(name, part) for part in RUNTIME_FILES):
+        if any(fnmatch(name, part) for part in RUNTIME_FILES):
             package.extract(name, folder)
 
     files = []
@@ -117,6 +120,7 @@ FILES[runtime] = "."
 print(f"Building {NAME}...")
 add_files = [f"--add-data={source}{os.pathsep}{folder}" for source, folder in FILES.items()]
 run(PYTHON, "-m", "PyInstaller", "--noconfirm", "--log-level=WARN", "--onefile", "--windowed",
+    "--exclude-module", "setuptools",
     "--name", NAME, "--icon", PROJECT / "querytone.ico",
     "--manifest", manifest, *add_files,
     "--distpath", OUTPUT, "--workpath", WORK / "work", "--specpath", WORK,
