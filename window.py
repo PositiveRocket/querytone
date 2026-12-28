@@ -1,9 +1,17 @@
 """The window itself: title bar, tabs, blurred background and theme."""
 
+import os
 import sys
 from ctypes import sizeof
 
 from win32more import appsdk
+
+IS_BUILT = hasattr(sys, "_MEIPASS")
+if IS_BUILT:
+    # The built app comes with its own Windows App Runtime (see build.py), unpacked in this folder.
+    # The runtime ignores the folder unless it's also told which process that is for.
+    os.environ["MICROSOFT_WINDOWSAPPRUNTIME_BASE_DIRECTORY"] = sys._MEIPASS + os.sep
+    os.environ["MICROSOFT_WINDOWSAPPRUNTIME_BASE_DIRECTORY_PID"] = str(os.getpid())
 
 try:
     appsdk.initialize()  # must run before the WinUI imports below
@@ -19,6 +27,7 @@ from win32more.Microsoft.UI.Composition.SystemBackdrops import (
 )
 from win32more.Microsoft.UI.Windowing import DisplayArea, DisplayAreaFallback, OverlappedPresenter
 from win32more.Microsoft.UI.Xaml import ElementTheme, Visibility, Window
+from win32more.Microsoft.Windows.ApplicationModel.Resources import ResourceManager
 from win32more.Windows.Graphics import SizeInt32
 from win32more.Windows.System import DispatcherQueueController
 from win32more.Windows.UI import Color
@@ -55,6 +64,14 @@ class AppWindow(XamlApplication):
         self.before_showing()
         self.apply_theme()
         self.window.Activate()
+
+    def OnResourceManagerRequested(self, sender, args):
+        """Tells WinUI where the look of its controls is stored."""
+        if not IS_BUILT:
+            return super().OnResourceManagerRequested(sender, args)
+        manager = ResourceManager()  # reads resources.pri from the folder set above
+        manager.ResourceNotFound += self.OnResourceNotFound
+        args.CustomResourceManager = manager
 
     def before_showing(self):
         """Runs once the controls exist, just before the window appears. Used by app.py."""
