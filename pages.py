@@ -40,18 +40,6 @@ def detail_row(label, name):
     """
 
 
-def device_row(label, name):
-    """A dropdown of audio devices. app.py fills it in."""
-    return f"""
-        <Grid ColumnSpacing="16">
-            <TextBlock Text="{label}" VerticalAlignment="Center"/>
-            <ComboBox x:Name="{name}" HorizontalAlignment="Right" Width="320"
-                      AutomationProperties.Name="{label}"
-                      SelectionChanged="on_device_selected"/>
-        </Grid>
-    """
-
-
 def open_in_button(menu_placement, menu_events=""):
     """The "Open in" button and its menu. The names in the menu match the ones in links.py."""
     return f"""
@@ -76,7 +64,7 @@ def open_in_button(menu_placement, menu_events=""):
     """
 
 
-MAIN_PAGE = f"""
+LISTEN_PAGE = f"""
 <ScrollViewer>
 <StackPanel Spacing="20" Margin="0,8,0,0" HorizontalAlignment="Center">
 
@@ -211,67 +199,109 @@ HISTORY_BUTTONS = f"""
 </StackPanel>
 """
 
+def settings_group(title, *rows):
+    """A heading with a card under it. The rows are made with settings_row."""
+    line = '<Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>'
+    return f"""
+        <StackPanel Spacing="8">
+            <TextBlock Text="{title}" FontWeight="SemiBold"/>
+            <Border CornerRadius="8" BorderThickness="1"
+                    Background="{{ThemeResource CardBackgroundFillColorDefaultBrush}}"
+                    BorderBrush="{{ThemeResource CardStrokeColorDefaultBrush}}">
+                <StackPanel>{line.join(rows)}</StackPanel>
+            </Border>
+        </StackPanel>
+    """
+
+
+def settings_row(label, control):
+    """A label on the left, with its control on the right."""
+    return f"""
+        <Grid Padding="16,12" ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{label}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            <Grid Grid.Column="1">{control}</Grid>
+        </Grid>
+    """
+
+
+THEME = """
+<ComboBox x:Name="theme_box" Width="320" SelectedIndex="2"
+          AutomationProperties.Name="Theme" SelectionChanged="on_theme_selected">
+    <ComboBoxItem Content="Dark"/>
+    <ComboBoxItem Content="Light"/>
+    <ComboBoxItem Content="System"/>
+</ComboBox>
+"""
+
+OPACITY = f"""
+<Grid Width="320" ColumnSpacing="16">
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="72"/>
+    </Grid.ColumnDefinitions>
+    <Slider x:Name="opacity_slider" VerticalAlignment="Center"
+            Minimum="0" Maximum="100" Value="{DEFAULT_OPACITY}"
+            AutomationProperties.Name="Background opacity"
+            ValueChanged="on_opacity_slider_changed"/>
+    <NumberBox x:Name="opacity_box" Grid.Column="1" VerticalAlignment="Center"
+               Minimum="0" Maximum="100" Value="{DEFAULT_OPACITY}"
+               AutomationProperties.Name="Background opacity value"
+               ValueChanged="on_opacity_box_changed"/>
+</Grid>
+"""
+
+# app.py fills in these two with the devices that are connected.
+DESKTOP_AUDIO = """
+<ComboBox x:Name="desktop_box" Width="320" AutomationProperties.Name="Desktop audio"
+          SelectionChanged="on_device_selected"/>
+"""
+MICROPHONE = """
+<ComboBox x:Name="microphone_box" Width="320" AutomationProperties.Name="Microphone"
+          SelectionChanged="on_device_selected"/>
+"""
+
+CLEAR_HISTORY = """
+<Button x:Name="clear_button" Content="Clear history">
+    <Button.Flyout>
+        <Flyout x:Name="clear_question" Placement="BottomEdgeAlignedRight">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Delete every song from your history?"/>
+                <Button Content="Delete all" HorizontalAlignment="Right"
+                        Click="on_clear_history_click"/>
+            </StackPanel>
+        </Flyout>
+    </Button.Flyout>
+</Button>
+"""
+
 SETTINGS_PAGE = f"""
-<StackPanel Spacing="16">
-
-    <!-- Background opacity: label, slider, number box -->
-    <Grid ColumnSpacing="16">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto"/>
-            <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="80"/>
-        </Grid.ColumnDefinitions>
-
-        <TextBlock Grid.Column="0" Text="Background opacity" VerticalAlignment="Center"/>
-        <Slider x:Name="opacity_slider" Grid.Column="1" VerticalAlignment="Center"
-                Minimum="0" Maximum="100" Value="{DEFAULT_OPACITY}"
-                AutomationProperties.Name="Background opacity"
-                ValueChanged="on_opacity_slider_changed"/>
-        <NumberBox x:Name="opacity_box" Grid.Column="2" VerticalAlignment="Center"
-                   Minimum="0" Maximum="100" Value="{DEFAULT_OPACITY}"
-                   AutomationProperties.Name="Background opacity value"
-                   ValueChanged="on_opacity_box_changed"/>
-    </Grid>
-
-    <!-- Theme: label, dropdown -->
-    <Grid>
-        <TextBlock Text="Theme" VerticalAlignment="Center"/>
-        <ComboBox x:Name="theme_box" HorizontalAlignment="Right" MinWidth="120"
-                  SelectedIndex="2"
-                  AutomationProperties.Name="Theme"
-                  SelectionChanged="on_theme_selected">
-            <ComboBoxItem Content="Dark"/>
-            <ComboBoxItem Content="Light"/>
-            <ComboBoxItem Content="System"/>
-        </ComboBox>
-    </Grid>
-
-    <!-- What to listen to -->
-    {device_row("Desktop audio", "desktop_box")}
-    {device_row("Microphone", "microphone_box")}
-
-    <!-- History: label, button that asks before clearing -->
-    <Grid>
-        <TextBlock Text="History" VerticalAlignment="Center"/>
-        <Button x:Name="clear_button" Content="Clear history" HorizontalAlignment="Right" MinWidth="120">
-            <Button.Flyout>
-                <Flyout x:Name="clear_question" Placement="BottomEdgeAlignedRight">
-                    <StackPanel Spacing="12">
-                        <TextBlock Text="Delete every song from your history?"/>
-                        <Button Content="Delete all" HorizontalAlignment="Right"
-                                Click="on_clear_history_click"/>
-                    </StackPanel>
-                </Flyout>
-            </Button.Flyout>
-        </Button>
-    </Grid>
-
+<ScrollViewer>
+<StackPanel Spacing="24">
+    {settings_group(
+        "Appearance",
+        settings_row("Theme", THEME),
+        settings_row("Background opacity", OPACITY),
+    )}
+    {settings_group(
+        "Audio",
+        settings_row("Desktop audio", DESKTOP_AUDIO),
+        settings_row("Microphone", MICROPHONE),
+    )}
+    {settings_group(
+        "History",
+        settings_row("Songs you've found", CLEAR_HISTORY),
+    )}
 </StackPanel>
+</ScrollViewer>
 """
 
 # The tabs, from left to right. To add one, write a page above and list it here.
 PAGES = {
-    "Main": MAIN_PAGE,
+    "Listen": LISTEN_PAGE,
     "History": HISTORY_PAGE,
     "Settings": SETTINGS_PAGE,
 }
