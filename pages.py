@@ -68,7 +68,7 @@ IDENTIFY_PAGE = f"""
 <ScrollViewer>
 <StackPanel Spacing="20" Margin="0,8,0,0" HorizontalAlignment="Center">
 
-    <Viewbox Width="140" Height="140" AutomationProperties.Name="shazamnt logo">
+    <Viewbox Width="140" Height="140" AutomationProperties.Name="Querytone logo">
         {load_logo()}
     </Viewbox>
 

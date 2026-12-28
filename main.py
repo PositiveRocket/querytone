@@ -1,4 +1,4 @@
-"""shazamnt: identifies the song playing on your PC or near your microphone.
+"""Querytone: identifies the song playing on your PC or near your microphone.
 
 Setup:  pip install win32more shazamio PyAudioWPatch
 Run:    python main.py
