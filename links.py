@@ -1,14 +1,19 @@
 """Links for a song: the "Open in" menu's music services, and the clip to play."""
 
+import webbrowser
 from urllib.parse import quote
 
 
-def make_links(song):
-    """Return a web address for each service. The names match the menu in pages.py."""
-    search = quote(f"{song.get('title', '')} {song.get('subtitle', '')}".strip(), safe="")
+def open_in(service, title, artist, apple_music=None):
+    """Open a song in the browser. The names of the services match the menu in pages.py."""
+    webbrowser.open(make_links(title, artist, apple_music)[service])
+
+
+def make_links(title, artist, apple_music):
+    search = quote(f"{title} {artist}", safe="")
     return {
         # Shazam only knows the song's own page on Apple Music, so the others are searches.
-        "Apple Music": find_apple_music(song) or f"https://music.apple.com/search?term={search}",
+        "Apple Music": apple_music or f"https://music.apple.com/search?term={search}",
         "Spotify": f"https://open.spotify.com/search/{search}",
         "YouTube": f"https://www.youtube.com/results?search_query={search}",
     }

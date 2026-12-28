@@ -52,6 +52,30 @@ def device_row(label, name):
     """
 
 
+def open_in_button(menu_placement, menu_events=""):
+    """The "Open in" button and its menu. The names in the menu match the ones in links.py."""
+    return f"""
+        <Button x:Name="open_in_button" CornerRadius="8" HorizontalAlignment="Left"
+                AutomationProperties.Name="Open in">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <TextBlock Text="Open in"/>
+                <FontIcon Glyph="&#xE712;" FontSize="14" RenderTransformOrigin="0.5,0.5">
+                    <FontIcon.RenderTransform>
+                        <RotateTransform Angle="90"/>  <!-- stands the three dots upright -->
+                    </FontIcon.RenderTransform>
+                </FontIcon>
+            </StackPanel>
+            <Button.Flyout>
+                <MenuFlyout Placement="{menu_placement}" {menu_events}>
+                    <MenuFlyoutItem Text="Apple Music" Click="on_open_in_click"/>
+                    <MenuFlyoutItem Text="Spotify" Click="on_open_in_click"/>
+                    <MenuFlyoutItem Text="YouTube" Click="on_open_in_click"/>
+                </MenuFlyout>
+            </Button.Flyout>
+        </Button>
+    """
+
+
 MAIN_PAGE = f"""
 <ScrollViewer>
 <StackPanel Spacing="20" Margin="0,8,0,0" HorizontalAlignment="Center">
@@ -108,25 +132,7 @@ MAIN_PAGE = f"""
             {detail_row("Genre", "song_genre")}
             {detail_row("Release Date", "song_released")}
 
-            <!-- The names in this menu match the ones in links.py -->
-            <Button x:Name="open_in_button" Margin="0,4,0,0" CornerRadius="8"
-                    HorizontalAlignment="Left" AutomationProperties.Name="Open in">
-                <StackPanel Orientation="Horizontal" Spacing="12">
-                    <TextBlock Text="Open in"/>
-                    <FontIcon Glyph="&#xE712;" FontSize="14" RenderTransformOrigin="0.5,0.5">
-                        <FontIcon.RenderTransform>
-                            <RotateTransform Angle="90"/>  <!-- stands the three dots upright -->
-                        </FontIcon.RenderTransform>
-                    </FontIcon>
-                </StackPanel>
-                <Button.Flyout>
-                    <MenuFlyout Placement="RightEdgeAlignedBottom">
-                        <MenuFlyoutItem Text="Apple Music" Click="on_open_in_click"/>
-                        <MenuFlyoutItem Text="Spotify" Click="on_open_in_click"/>
-                        <MenuFlyoutItem Text="YouTube" Click="on_open_in_click"/>
-                    </MenuFlyout>
-                </Button.Flyout>
-            </Button>
+            <Grid Margin="0,4,0,0">{open_in_button("RightEdgeAlignedBottom")}</Grid>
         </StackPanel>
     </StackPanel>
 
@@ -159,9 +165,11 @@ HISTORY_DATE = """
 HISTORY_SONG = """
 <Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      Background="Transparent" PointerEntered="on_hover" PointerExited="on_hover_end">
+      Background="Transparent" PointerEntered="on_hover" PointerExited="on_hover_end"
+      IsTabStop="True" UseSystemFocusVisuals="True" CornerRadius="8"
+      GotFocus="on_focus_changed" LostFocus="on_focus_changed">
 
-    <!-- Lights up while the mouse is over the song -->
+    <!-- The highlight and the buttons only show while the mouse is over the song -->
     <Border x:Name="highlight" CornerRadius="8" Opacity="0"
             Background="{ThemeResource SubtleFillColorSecondaryBrush}"/>
 
@@ -184,13 +192,23 @@ HISTORY_SONG = """
             <TextBlock x:Name="row_details" FontSize="12" TextTrimming="CharacterEllipsis"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
         </StackPanel>
-        <Button x:Name="delete_button" Grid.Column="2" Width="36" Height="36" Padding="0"
-                Background="Transparent" BorderThickness="0" Click="on_delete_click">
-            <FontIcon Glyph="&#xE74D;" FontSize="14"
-                      Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>  <!-- a trash can -->
-        </Button>
+        <Grid x:Name="button_area" Grid.Column="2" VerticalAlignment="Center"/>
     </Grid>
 </Grid>
+"""
+
+# The buttons for a song, which are made when they are first needed.
+HISTORY_BUTTONS = f"""
+<StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            Orientation="Horizontal" Spacing="4">
+    {open_in_button("BottomEdgeAlignedRight", 'Opened="on_menu_opened" Closed="on_menu_closed"')}
+    <Button x:Name="delete_button" Width="36" Height="32" Padding="0"
+            Background="Transparent" BorderThickness="0" Click="on_delete_click">
+        <FontIcon Glyph="&#xE74D;" FontSize="14"
+                  Foreground="{{ThemeResource TextFillColorSecondaryBrush}}"/>  <!-- a trash can -->
+    </Button>
+</StackPanel>
 """
 
 SETTINGS_PAGE = f"""

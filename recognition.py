@@ -6,7 +6,6 @@ import wave
 from array import array
 
 import pyaudiowpatch as pyaudio
-from shazamio import Shazam
 
 from settings import SAMPLE_SECONDS, SHAZAM_TIMEOUT
 
@@ -147,6 +146,13 @@ def get_details(song):
     }
 
 
+def load_shazam():
+    """Load the Shazam package. It takes a moment, so this isn't done until it's needed."""
+    from shazamio import Shazam
+
+    return Shazam
+
+
 def find_song(wav):
     """Ask Shazam about a recording. Returns the song's details, or None if there is no match.
 
@@ -154,7 +160,7 @@ def find_song(wav):
     """
 
     async def ask_shazam():
-        async with Shazam() as shazam:
+        async with load_shazam()() as shazam:
             return await asyncio.wait_for(shazam.recognize(wav), SHAZAM_TIMEOUT)
 
     return asyncio.run(ask_shazam()).get("track")

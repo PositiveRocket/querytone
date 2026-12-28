@@ -5,11 +5,12 @@ The on_... methods are the ones named in pages.py. Each receives (self, sender, 
 
 import asyncio
 import math
-import webbrowser
 from datetime import timedelta
+from threading import Thread
 
 from window import AppWindow  # must come before the WinUI imports below
 
+from win32more.Microsoft.UI.Dispatching import DispatcherQueuePriority
 from win32more.Microsoft.UI.Xaml import ElementTheme, FocusState, Visibility
 from win32more.Microsoft.UI.Xaml.Automation import AutomationProperties
 from win32more.Microsoft.UI.Xaml.Controls import ComboBoxItem, MenuFlyoutItem
@@ -19,9 +20,9 @@ from win32more.Windows.Foundation import Uri
 from animations import COVER_FINISHED, SHOW_TEXT_AFTER, LoadingCircle, fade_in
 import history
 import storage
-from links import find_clip, make_links
+from links import find_apple_music, find_clip, open_in
 from player import ClipPlayer
-from recognition import Recorder, find_song, get_details, list_device_names
+from recognition import Recorder, find_song, get_details, list_device_names, load_shazam
 from settings import COVER_TIMEOUT, MAX_TRIES, SECONDS_PER_TRY, SETTINGS_FILE
 
 # The themes in the settings page's dropdown, in the same order.
@@ -98,7 +99,8 @@ class App(AppWindow):
                     try:
                         song = await asyncio.to_thread(find_song, wav)
                     except Exception as error:
-                        return f"Could not reach Shazam: {error or type(error).__name__}"
+                        reason = str(error) or "it didn't answer. Try again in a minute."
+                        return f"Could not reach Shazam: {reason}"
                     if song:
                         await self.show_song(song)
                         return ""
@@ -112,14 +114,15 @@ class App(AppWindow):
     async def show_song(self, song):
         details = get_details(song)
         cover = song.get("images", {}).get("coverart")
-        self.change_history(history.add_song, details, cover)
+        apple_music = find_apple_music(song)
+        self.change_history(history.add_song, details, cover, apple_music)
+        self.found_song = details["title"], details["artist"], apple_music
 
         self.song_title.Text = details.pop("title")
         for name, text in details.items():
             getattr(self, f"song_{name}").Text = text
             row = getattr(self, f"song_{name}_row")
             row.Visibility = Visibility.Visible if text else Visibility.Collapsed
-        self.song_links = make_links(song)
 
         # The circle keeps spinning until the cover has loaded.
         has_cover = await self.load_cover(cover)
@@ -159,7 +162,7 @@ class App(AppWindow):
 
     def on_open_in_click(self, sender, args):
         service = str(sender.as_(MenuFlyoutItem).Text)
-        webbrowser.open(self.song_links[service])
+        open_in(service, *self.found_song)
 
     def hide_cover_area(self):
         self.loading_circle.stop()
@@ -331,6 +334,13 @@ class App(AppWindow):
 
     # --- Window ---
 
+    def OnLaunched(self, args):
+        super().OnLaunched(args)
+        # Once the window has been drawn, get ready for the first search in the background.
+        self.root.DispatcherQueue.TryEnqueueWithPriority(
+            DispatcherQueuePriority.Low, Thread(target=load_shazam, daemon=True).start
+        )
+
     def before_showing(self):
         self.loading_circle = LoadingCircle(self.cover_area, self.circle_area, self.song_cover)
         self.clip_player = ClipPlayer(self.on_clip_finished)
@@ -350,5 +360,6 @@ class App(AppWindow):
             self.recorder.close()
         self.clip_player.stop()
         self.save_timer.Stop()
+        self.song_list.stop_drawing()
         self.save_settings()
         super().on_window_closed(sender, args)

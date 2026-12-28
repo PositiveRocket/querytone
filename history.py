@@ -9,14 +9,16 @@ from itertools import groupby, islice
 import window  # noqa: F401  (must come before the WinUI imports below)
 
 from win32more.Microsoft.UI.Dispatching import DispatcherQueuePriority
-from win32more.Microsoft.UI.Xaml import Visibility
+from win32more.Microsoft.UI.Xaml import FocusState, Visibility
 from win32more.Microsoft.UI.Xaml.Automation import AutomationProperties
+from win32more.Microsoft.UI.Xaml.Controls import MenuFlyoutItem
 from win32more.Microsoft.UI.Xaml.Media.Imaging import BitmapImage
 from win32more.Windows.Foundation import Uri
 from win32more.winui3 import XamlLoader
 
 import storage
-from pages import HISTORY_DATE, HISTORY_SONG
+from links import open_in
+from pages import HISTORY_BUTTONS, HISTORY_DATE, HISTORY_SONG
 from settings import HISTORY_FILE
 
 # =============================================================================
@@ -32,7 +34,7 @@ def save_songs(songs):
     storage.save(HISTORY_FILE, songs)
 
 
-def add_song(details, cover):
+def add_song(details, cover, apple_music=None):
     """Put a song at the top. Finding it again on the same day moves it back up."""
     new = {
         "found": datetime.now().isoformat(),
@@ -40,6 +42,7 @@ def add_song(details, cover):
         "artist": details["artist"],
         "album": details["album"],
         "cover": cover,
+        "apple_music": apple_music,
     }
 
     def is_repeat(song):
@@ -94,8 +97,11 @@ class HistoryList:
                 day.add(HistoryRow(song, day, self.delete))
                 yield song
 
+    def stop_drawing(self):
+        self.drawing = None
+
     def draw_batch(self, drawing, size):
-        if drawing is not self.drawing:  # the list has changed since
+        if drawing is not self.drawing:  # the list has changed since, or the window closed
             return
         if len(list(islice(drawing, size))) == size:  # there may be more
             self.area.DispatcherQueue.TryEnqueueWithPriority(
@@ -128,16 +134,19 @@ class HistoryDay:
 
 
 class HistoryRow:
-    """One song: its cover, title, artist, album and delete button."""
+    """One song: its cover, title, artist, album and buttons."""
 
     def __init__(self, song, day, on_delete):
         self.song = song
         self.day = day
         self.on_delete = on_delete
+        self.mouse_over = False
+        self.menu_open = False
+        self.buttons = None
         self.element = XamlLoader.Load(self, HISTORY_SONG)
         self.row_title.Text = song["title"]
         self.row_details.Text = " · ".join(filter(None, [song["artist"], song["album"]]))
-        AutomationProperties.SetName(self.delete_button, f"Delete {song['title']}")
+        AutomationProperties.SetName(self.element, f"{song['title']}, {song['artist']}")
         if song["cover"]:
             image = BitmapImage()
             image.DecodePixelWidth = 96  # no need to keep the full-size cover in memory
@@ -145,10 +154,44 @@ class HistoryRow:
             self.row_cover.ImageSource = image
 
     def on_hover(self, sender, args):
-        self.highlight.Opacity = 1
+        self.mouse_over = True
+        self.update_buttons()
 
     def on_hover_end(self, sender, args):
-        self.highlight.Opacity = 0
+        self.mouse_over = False
+        self.update_buttons()
+
+    def on_menu_opened(self, sender, args):
+        self.menu_open = True
+        self.update_buttons()
+
+    def on_menu_closed(self, sender, args):
+        self.menu_open = False
+        self.update_buttons()
+
+    def on_focus_changed(self, sender, args):
+        self.update_buttons()
+
+    def update_buttons(self):
+        """Show the buttons under the mouse, or if the menu is open or the Tab key got here."""
+        visible = self.mouse_over or self.menu_open or self.has_focus()
+        self.highlight.Opacity = 1 if visible else 0
+        if visible and not self.buttons:
+            self.buttons = XamlLoader.Load(self, HISTORY_BUTTONS)
+            self.button_area.Children.Append(self.buttons)
+            AutomationProperties.SetName(self.delete_button, f"Delete {self.song['title']}")
+        self.button_area.Visibility = Visibility.Visible if visible else Visibility.Collapsed
+
+    def has_focus(self):
+        controls = [self.element]
+        if self.buttons:
+            controls += [self.open_in_button, self.delete_button]
+        return any(control.FocusState == FocusState.Keyboard for control in controls)
+
+    def on_open_in_click(self, sender, args):
+        service = str(sender.as_(MenuFlyoutItem).Text)
+        # Songs saved by older versions have no Apple Music link, so that becomes a search.
+        open_in(service, self.song["title"], self.song["artist"], self.song.get("apple_music"))
 
     def on_delete_click(self, sender, args):
         self.on_delete(self)
