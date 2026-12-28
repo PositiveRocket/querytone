@@ -19,9 +19,10 @@ SAMPLE_SECONDS = 10  # send at most this much of the latest audio
 SHAZAM_TIMEOUT = 15  # seconds to wait for an answer
 COVER_TIMEOUT = 5  # seconds to wait for the album cover
 
-# Where the app saves your history, and what you choose on the Settings tab
+# Where the app saves your history, your choices on the Settings tab, and errors
 DATA_FOLDER = Path(os.environ["LOCALAPPDATA"]) / "querytone"
 HISTORY_FILE = DATA_FOLDER / "history.json"
 SETTINGS_FILE = DATA_FOLDER / "settings.json"
+LOG_FILE = DATA_FOLDER / "log.txt"
 
 CLIP_VOLUME = 50  # volume of the song clip, from 0 to 100

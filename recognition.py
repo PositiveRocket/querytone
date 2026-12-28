@@ -6,6 +6,7 @@ import wave
 from array import array
 
 import pyaudiowpatch as pyaudio
+from win32more.Windows.Networking.Connectivity import NetworkConnectivityLevel, NetworkInformation
 
 from settings import SAMPLE_SECONDS, SHAZAM_TIMEOUT
 
@@ -129,6 +130,12 @@ class Recording:
             wav.setframerate(self.rate)
             wav.writeframes(sound)
         return file.getvalue()
+
+
+def is_offline():
+    network = NetworkInformation.GetInternetConnectionProfile()
+    levels = [NetworkConnectivityLevel.None_, NetworkConnectivityLevel.LocalAccess]
+    return not network or network.GetNetworkConnectivityLevel() in levels
 
 
 def get_details(song):

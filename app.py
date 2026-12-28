@@ -4,6 +4,7 @@ The on_... methods are the ones named in pages.py. Each receives (self, sender, 
 """
 
 import asyncio
+import logging
 import math
 from datetime import timedelta
 from threading import Thread
@@ -22,7 +23,7 @@ import history
 import storage
 from links import find_apple_music, find_clip, open_in
 from player import ClipPlayer
-from recognition import Recorder, find_song, get_details, list_device_names, load_shazam
+from recognition import Recorder, find_song, get_details, is_offline, list_device_names, load_shazam
 from settings import COVER_TIMEOUT, MAX_TRIES, SECONDS_PER_TRY, SETTINGS_FILE
 
 # The themes in the settings page's dropdown, in the same order.
@@ -90,6 +91,7 @@ class App(AppWindow):
             return f"Could not open your {source} audio: {error}"
 
         heard_sound = False
+        no_answer = False
         try:
             for _ in range(MAX_TRIES):
                 await asyncio.sleep(SECONDS_PER_TRY)
@@ -99,14 +101,22 @@ class App(AppWindow):
                     try:
                         song = await asyncio.to_thread(find_song, wav)
                     except Exception as error:
-                        reason = str(error) or "it didn't answer. Try again in a minute."
-                        return f"Could not reach Shazam: {reason}"
+                        logging.warning("Shazam didn't answer: %r", error)
+                        if is_offline():
+                            return "You're not connected to the internet."
+                        # It turns down searches when it's busy, so listen on and try again.
+                        no_answer = True
+                        self.status_text.Text = "Shazam is busy. Still trying..."
+                        break
+                    no_answer = False
                     if song:
                         await self.show_song(song)
                         return ""
         finally:
             self.recorder.close()
 
+        if no_answer:
+            return "Shazam isn't answering. Try again in a minute."
         if heard_sound:
             return "No match found. Try a louder or clearer part of the song."
         return f"No sound came from your {source}."

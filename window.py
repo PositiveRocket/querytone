@@ -1,10 +1,15 @@
 """The window itself: title bar, tabs, blurred background and theme."""
 
+import sys
 from ctypes import sizeof
 
 from win32more import appsdk
 
-appsdk.initialize()  # must run before the WinUI imports below
+try:
+    appsdk.initialize()  # must run before the WinUI imports below
+except appsdk.RuntimeNotFoundError as error:
+    error.show_dialog()  # offers to download the Windows App Runtime
+    sys.exit(1)
 
 from win32more.Microsoft.UI.Composition import ICompositionSupportsSystemBackdrop
 from win32more.Microsoft.UI.Composition.SystemBackdrops import (
