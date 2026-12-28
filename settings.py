@@ -6,6 +6,8 @@ from pathlib import Path
 TITLE = "Querytone"
 WIDTH = 600
 HEIGHT = 800
+MIN_WIDTH = 580  # the window can't be made smaller than this
+MIN_HEIGHT = 640
 COVER_SIZE = 200  # width and height of the album cover
 DEFAULT_OPACITY = 25  # background opacity until you pick one: 0 = no tint, 100 = solid
 LOGO_FILE = Path(__file__).with_name("querytone.svg")

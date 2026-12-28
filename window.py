@@ -12,6 +12,7 @@ from win32more.Microsoft.UI.Composition.SystemBackdrops import (
     SystemBackdropConfiguration,
     SystemBackdropTheme,
 )
+from win32more.Microsoft.UI.Windowing import DisplayArea, DisplayAreaFallback, OverlappedPresenter
 from win32more.Microsoft.UI.Xaml import ElementTheme, Visibility, Window
 from win32more.Windows.Graphics import SizeInt32
 from win32more.Windows.System import DispatcherQueueController
@@ -26,7 +27,7 @@ from win32more.Windows.Win32.UI.HiDpi import GetDpiForWindow
 from win32more.winui3 import XamlApplication, XamlLoader
 
 from pages import PAGES, build_layout
-from settings import DEFAULT_OPACITY, HEIGHT, ICON_FILE, TITLE, WIDTH
+from settings import DEFAULT_OPACITY, HEIGHT, ICON_FILE, MIN_HEIGHT, MIN_WIDTH, TITLE, WIDTH
 
 
 class AppWindow(XamlApplication):
@@ -44,6 +45,7 @@ class AppWindow(XamlApplication):
         self.acrylic = None
         self.opacity = DEFAULT_OPACITY
         self.create_dispatcher_queue()
+        self.set_minimum_size()
         self.resize_window(WIDTH, HEIGHT)
         self.before_showing()
         self.apply_theme()
@@ -52,10 +54,26 @@ class AppWindow(XamlApplication):
     def before_showing(self):
         """Runs once the controls exist, just before the window appears. Used by app.py."""
 
+    def get_scale(self):
+        """The display scaling: 1.5 means 150%. Windows expects sizes in physical pixels."""
+        return GetDpiForWindow(self.window.AppWindow.Id.Value) / 96
+
     def resize_window(self, width, height):
-        # Windows expects physical pixels, so allow for display scaling.
-        scale = GetDpiForWindow(self.window.AppWindow.Id.Value) / 96
-        self.window.AppWindow.Resize(SizeInt32(round(width * scale), round(height * scale)))
+        """Resize the window, but keep it small enough for the screen."""
+        screen = DisplayArea.GetFromWindowId(self.window.AppWindow.Id, DisplayAreaFallback.Nearest)
+        width = min(round(width * self.get_scale()), screen.WorkArea.Width)
+        height = min(round(height * self.get_scale()), screen.WorkArea.Height)
+        self.window.AppWindow.Resize(SizeInt32(width, height))
+
+    def set_minimum_size(self):
+        self.minimum_scale = self.get_scale()
+        presenter = self.window.AppWindow.Presenter.as_(OverlappedPresenter)
+        presenter.PreferredMinimumWidth = round(MIN_WIDTH * self.get_scale())
+        presenter.PreferredMinimumHeight = round(MIN_HEIGHT * self.get_scale())
+
+    def on_size_changed(self, sender, args):
+        if self.minimum_scale != self.get_scale():  # moved to a screen with other scaling
+            self.set_minimum_size()
 
     def on_tab_changed(self, sender, args):
         selected = str(sender.SelectedItem.Text)

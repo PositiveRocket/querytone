@@ -65,12 +65,17 @@ def open_in_button(menu_placement, menu_events=""):
 
 
 IDENTIFY_PAGE = f"""
-<ScrollViewer>
-<StackPanel Spacing="20" Margin="0,8,0,0" HorizontalAlignment="Center">
+<Grid MaxHeight="600" RowSpacing="20">  <!-- stays in the middle of taller windows -->
+    <Grid.RowDefinitions>
+        <RowDefinition Height="*"/>     <!-- logo: shrinks to make room for the rest -->
+        <RowDefinition Height="Auto"/>  <!-- everything else -->
+    </Grid.RowDefinitions>
 
-    <Viewbox Width="140" Height="140" AutomationProperties.Name="Querytone logo">
+    <Viewbox MaxHeight="140" AutomationProperties.Name="Querytone logo">
         {load_logo()}
     </Viewbox>
+
+<StackPanel Grid.Row="1" Spacing="20" HorizontalAlignment="Center">
 
     <Button x:Name="microphone_button" Content="Listen to microphone"
             Width="280" Height="64" FontSize="16" CornerRadius="12" HorizontalAlignment="Center"
@@ -84,7 +89,8 @@ IDENTIFY_PAGE = f"""
                AutomationProperties.LiveSetting="Polite"/>
 
     <!-- The song that was found: cover on the left, details on the right -->
-    <StackPanel Orientation="Horizontal" Spacing="24" HorizontalAlignment="Center">
+    <StackPanel Orientation="Horizontal" Spacing="24" HorizontalAlignment="Center"
+                MinHeight="230">  <!-- keeps the space, so that nothing moves when a song appears -->
 
         <!-- The loading circle, which turns into the album cover (see animations.py) -->
         <Grid x:Name="cover_area" Width="{COVER_SIZE}" Height="{COVER_SIZE}"
@@ -125,17 +131,22 @@ IDENTIFY_PAGE = f"""
     </StackPanel>
 
 </StackPanel>
-</ScrollViewer>
+</Grid>
 """
 
 HISTORY_PAGE = """
 <ScrollViewer Margin="-8,0">  <!-- room for the highlight around a song -->
+<Grid>
+<Grid.ColumnDefinitions>
+    <ColumnDefinition MaxWidth="1000"/>  <!-- in wide windows, stops here -->
+</Grid.ColumnDefinitions>
 <StackPanel>
     <TextBlock x:Name="history_text" Margin="8,0" TextWrapping="Wrap"
                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                AutomationProperties.LiveSetting="Polite"/>
     <StackPanel x:Name="history_list" Spacing="20"/>
 </StackPanel>
+</Grid>
 </ScrollViewer>
 """
 
@@ -280,6 +291,10 @@ CLEAR_HISTORY = """
 
 SETTINGS_PAGE = f"""
 <ScrollViewer>
+<Grid>
+<Grid.ColumnDefinitions>
+    <ColumnDefinition MaxWidth="1000"/>  <!-- in wide windows, stops here -->
+</Grid.ColumnDefinitions>
 <StackPanel Spacing="24">
     {settings_group(
         "Appearance",
@@ -296,6 +311,7 @@ SETTINGS_PAGE = f"""
         settings_row("Songs you've found", CLEAR_HISTORY),
     )}
 </StackPanel>
+</Grid>
 </ScrollViewer>
 """
 
@@ -324,7 +340,7 @@ def build_layout():
     return f"""
         <Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-              ActualThemeChanged="on_theme_changed">
+              ActualThemeChanged="on_theme_changed" SizeChanged="on_size_changed">
             <Grid.RowDefinitions>
                 <RowDefinition Height="32"/>    <!-- title bar -->
                 <RowDefinition Height="Auto"/>  <!-- tabs -->
