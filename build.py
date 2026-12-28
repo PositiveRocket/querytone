@@ -1,4 +1,4 @@
-"""Builds the app into build/Querytone, which runs on PCs without Python.
+"""Builds the app into one file, build/Querytone.exe, which runs on PCs without Python.
 
 Run:    python build.py
 
@@ -47,9 +47,9 @@ run(PYTHON, "-m", "pip", "install", "--quiet", "--disable-pip-version-check",
 
 print(f"Building {NAME}...")
 add_files = [f"--add-data={source}{os.pathsep}{folder}" for source, folder in FILES.items()]
-run(PYTHON, "-m", "PyInstaller", "--noconfirm", "--log-level=WARN", "--windowed",
+run(PYTHON, "-m", "PyInstaller", "--noconfirm", "--log-level=WARN", "--onefile", "--windowed",
     "--name", NAME, "--icon", PROJECT / "querytone.ico", *add_files,
     "--distpath", OUTPUT, "--workpath", WORK / "work", "--specpath", WORK,
     PROJECT / "main.py")  # fmt: skip
 
-print(f"Done: {OUTPUT / NAME / NAME}.exe")
+print(f"Done: {OUTPUT / NAME}.exe")
