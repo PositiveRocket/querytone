@@ -2,11 +2,13 @@
 
 Shazam for Windows. Identifies songs from your desktop audio or your mic. Vibecoded.
 
-<img src="screenshots/found.png" width="420" alt="Querytone showing a song it found">
-
 Saves what you find, plays a preview, and opens songs in Apple Music, Spotify or YouTube.
 
-<img src="screenshots/history.png" width="380" alt="History tab"> <img src="screenshots/settings.png" width="380" alt="Settings tab">
+<p align="center">
+  <img src="screenshots/found.png" width="32%" alt="Querytone showing a song it found">
+  <img src="screenshots/history.png" width="32%" alt="History tab">
+  <img src="screenshots/settings.png" width="32%" alt="Settings tab">
+</p>
 
 ## Download
 
