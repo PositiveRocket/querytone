@@ -64,7 +64,7 @@ def open_in_button(menu_placement, menu_events=""):
     """
 
 
-LISTEN_PAGE = f"""
+IDENTIFY_PAGE = f"""
 <ScrollViewer>
 <StackPanel Spacing="20" Margin="0,8,0,0" HorizontalAlignment="Center">
 
@@ -301,7 +301,7 @@ SETTINGS_PAGE = f"""
 
 # The tabs, from left to right. To add one, write a page above and list it here.
 PAGES = {
-    "Listen": LISTEN_PAGE,
+    "Identify": IDENTIFY_PAGE,
     "History": HISTORY_PAGE,
     "Settings": SETTINGS_PAGE,
 }

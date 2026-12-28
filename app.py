@@ -48,7 +48,7 @@ class App(AppWindow):
     history_is_open = False
     history_problem = ""
 
-    # --- Listen page ---
+    # --- Identify page ---
 
     async def on_microphone_click(self, sender, args):
         await self.listen_or_stop("microphone", self.microphone_button)
