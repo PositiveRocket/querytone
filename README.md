@@ -1,6 +1,6 @@
 # Querytone
 
-Shazam for Windows. Identifies songs from your desktop audio or your mic. Vibecoded.
+Shazam for Windows. Identifies songs from your desktop audio or your mic.
 
 Saves what you find, plays a preview, and opens songs in Apple Music, Spotify or YouTube.
 
