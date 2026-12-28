@@ -32,3 +32,5 @@ Unofficial, not affiliated with Shazam or Apple. It could break if Shazam change
 Only an audio fingerprint gets sent to Shazam. History and settings stay in `%LOCALAPPDATA%\querytone`.
 
 Uses [ShazamIO](https://github.com/shazamio/ShazamIO), [win32more](https://github.com/ynkdir/py-win32more), [PyAudioWPatch](https://github.com/s0d3s/PyAudioWPatch) and [PyInstaller](https://pyinstaller.org). The exe includes parts of Microsoft's Windows App SDK, under [Microsoft's license](https://www.nuget.org/packages/Microsoft.WindowsAppSDK.Runtime/2.6.5).
+
+Free to use, change and share, just keep the credit ([MIT license](LICENSE)).
